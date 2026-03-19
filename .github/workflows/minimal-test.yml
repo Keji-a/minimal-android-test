@@ -1,0 +1,56 @@
+name: Minimal Android Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up JDK 11
+      uses: actions/setup-java@v4
+      with:
+        java-version: '11'
+        distribution: 'temurin'
+    
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
+      with:
+        api-level: 34
+        build-tools: 34.0.0
+    
+    - name: Make gradlew executable
+      run: chmod +x ./gradlew
+    
+    - name: Build APK
+      run: ./gradlew assembleDebug --stacktrace
+    
+    - name: Verify APK
+      run: |
+        if [ -f "app/build/outputs/apk/debug/app-debug.apk" ]; then
+          echo "✅ 最小化测试构建成功！"
+          echo "APK大小: $(ls -lh app/build/outputs/apk/debug/app-debug.apk | awk '{print \$5}')"
+          echo ""
+          echo "技术意义:"
+          echo "1. ✅ GitHub Actions Android环境正常"
+          echo "2. ✅ 基础构建配置正确"
+          echo "3. ✅ 问题出在项目特定配置"
+        else
+          echo "❌ 最小化测试构建失败"
+          echo ""
+          echo "技术意义:"
+          echo "1. ❌ GitHub Actions环境有根本问题"
+          echo "2. ❌ 需要检查环境配置"
+          echo "3. ❌ 可能需要其他构建方案"
+          exit 1
+        fi
+    
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: minimal-test-apk
+        path: app/build/outputs/apk/debug/app-debug.apk
